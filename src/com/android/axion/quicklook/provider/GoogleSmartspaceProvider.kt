@@ -25,6 +25,7 @@ import android.app.smartspace.SmartspaceTarget
 import android.app.smartspace.uitemplatedata.HeadToHeadTemplateData
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Icon
 import android.os.Bundle
 import android.os.Handler
@@ -506,7 +507,9 @@ class GoogleSmartspaceProvider(context: Context, workerHandler: Handler) :
             val drawable = icon.loadDrawable(context) ?: return null
             val bitmap = drawable.toBitmap()
             val bytes = bitmapToBytes(bitmap)
-            bitmap.recycle()
+            if (drawable !is BitmapDrawable || drawable.bitmap !== bitmap) {
+                bitmap.recycle()
+            }
             bytes
         } catch (e: Exception) {
             Log.w(TAG, "Failed to convert icon to bytes", e)

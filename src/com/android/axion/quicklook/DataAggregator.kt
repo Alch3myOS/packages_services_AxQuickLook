@@ -105,24 +105,32 @@ class DataAggregator(private val workerHandler: Handler) : QuickLookProvider.Upd
     }
 
     private fun broadcastTargets(targets: List<QuickLookTarget>) {
-        val count = callbacks.beginBroadcast()
-        Log.d(TAG, "  broadcastTargets: ${targets.size} targets to $count callbacks")
-        for (i in 0 until count) {
+        synchronized(callbacks) {
+            val count = callbacks.beginBroadcast()
             try {
-                callbacks.getBroadcastItem(i).onTargetsUpdated(targets)
-            } catch (e: RemoteException) {
-                Log.w(TAG, "Failed to send targets to callback", e)
+                Log.d(TAG, "  broadcastTargets: ${targets.size} targets to $count callbacks")
+                for (i in 0 until count) {
+                    try {
+                        callbacks.getBroadcastItem(i).onTargetsUpdated(targets)
+                    } catch (e: RemoteException) {
+                        Log.w(TAG, "Failed to send targets to callback", e)
+                    }
+                }
+            } finally {
+                callbacks.finishBroadcast()
             }
         }
-        callbacks.finishBroadcast()
     }
 
     fun dump(pw: PrintWriter) {
         pw.println()
         pw.println("DataAggregator:")
         pw.println("  Registered providers: ${providers.size}")
-        val cbCount = callbacks.beginBroadcast()
-        callbacks.finishBroadcast()
+        val cbCount = synchronized(callbacks) {
+            val c = callbacks.beginBroadcast()
+            callbacks.finishBroadcast()
+            c
+        }
         pw.println("  Registered callbacks: $cbCount")
         val targets = currentTargets
         pw.println("  Current targets (${targets.size}):")
